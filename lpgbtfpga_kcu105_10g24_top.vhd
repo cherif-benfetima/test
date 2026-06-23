@@ -218,6 +218,26 @@ architecture behavioral of lpgbtfpga_kcu105_10g24_top is
       );
     END COMPONENT;
           
+          
+    COMPONENT ila_0
+
+        PORT (
+        	clk : IN STD_LOGIC;
+        
+        
+        
+        	probe0 : IN STD_LOGIC_VECTOR(31 DOWNTO 0); 
+        	probe1 : IN STD_LOGIC_VECTOR(31 DOWNTO 0); 
+        	probe2 : IN STD_LOGIC_VECTOR(31 DOWNTO 0); 
+        	probe3 : IN STD_LOGIC_VECTOR(31 DOWNTO 0); 
+        	probe4 : IN STD_LOGIC_VECTOR(31 DOWNTO 0); 
+        	probe5 : IN STD_LOGIC_VECTOR(31 DOWNTO 0);
+        	probe6 : IN STD_LOGIC_VECTOR(31 DOWNTO 0)
+        );
+       END COMPONENT  ;
+
+
+  
     COMPONENT lpgbtfpga_patterngen is
       port(
           clk320DnLink_i            : in  std_logic;
@@ -309,7 +329,7 @@ architecture behavioral of lpgbtfpga_kcu105_10g24_top is
         signal upLinkFECCorrectedLatched_s        : std_logic       ;
 		
         -- Config
-        signal uplinkSelectDataRate_s             : std_logic := '0';
+        signal uplinkSelectDataRate_s             : std_logic := '1'; -- MCB il etait a 0 ! 0 c'est pour 5.12 G
 
         signal generator_rst_s                    : std_logic;
         signal downconfig_g0_s                    : std_logic_vector(1 downto 0);
@@ -373,7 +393,7 @@ begin                 --========####   Architecture Body   ####========--
     -- LpGBT FPGA
     lpgbtFpga_top_inst: lpgbtFpga_10g24 
        generic map (
-            FEC                             => FEC5
+            FEC                             => FEC5 --FEC12 --FEC5
        )
        port map (
             -- Clocks
@@ -457,7 +477,7 @@ begin                 --========####   Architecture Body   ####========--
             --    "10": 160Mbps
             --    "01": 80Mbps
             --    "00": Fixed pattern
-            config_group0_i           => downconfig_g0_s,
+            config_group0_i           => downconfig_g0_s,   -- c'est config_group dans les VIO 
             config_group1_i           => downconfig_g1_s,
             config_group2_i           => downconfig_g2_s,
             config_group3_i           => downconfig_g3_s,
@@ -502,7 +522,8 @@ begin                 --========####   Architecture Body   ####========--
         probe_out2(0) => downLinkBypassInterleaver_s,
         probe_out3(0) => downLinkBypassFECEncoder_s,
         probe_out4(0) => downLinkBypassScrambler_s,
-        probe_out5(0) => open,
+        probe_out5(0) => uplinkSelectDataRate_s,
+        --        probe_out5(0) => open,
         probe_out6(0) => open,
         probe_out7(0) => upLinkInterleaverBypass_s,
         probe_out8(0) => upLinkFecBypass_s,
@@ -510,11 +531,23 @@ begin                 --========####   Architecture Body   ####========--
         probe_out10   => lpgbtfpga_mgt_txpicalib_s,
         probe_out11(0)=> lpgbtfpga_mgt_txcaliben_s,
         probe_out12(0)=> generator_rst_s,
-        probe_out13   => downconfig_g0_s,
+        
+        
+           -- Group configurations:
+            --    "11": 320Mbps
+            --    "10": 160Mbps
+            --    "01": 80Mbps
+            --    "00": Fixed pattern
+        probe_out13   => downconfig_g0_s,  -- c'est config_group dans les VIO
         probe_out14   => downconfig_g1_s,
         probe_out15   => downconfig_g2_s,
         probe_out16   => downconfig_g3_s,
         probe_out17(0)=> reset_upchecker_s,
+		
+		
+		
+		
+		
         probe_out18   => upelink_config_s(0),
         probe_out19   => upelink_config_s(1),
         probe_out20   => upelink_config_s(2),
@@ -533,7 +566,7 @@ begin                 --========####   Architecture Body   ####========--
         probe_out33   => upelink_config_s(15),
         probe_out34   => upelink_config_s(16),
         probe_out35   => upelink_config_s(17),
-        probe_out36   => upelink_config_s(18),
+        probe_out36   => upelink_config_s(18),    --MCB upelink_config_s(19) is never driven  ????????????
         probe_out37   => upelink_config_s(20),
         probe_out38   => upelink_config_s(21),
         probe_out39   => upelink_config_s(22),
@@ -551,6 +584,20 @@ begin                 --========####   Architecture Body   ####========--
         probe_out51(0)=> uplinkPhaseForce_s
       );
       
+      
+    ila_debug_inst : ila_0  -- should send data at 1.28 Gb/s 
+    PORT MAP (
+    	clk => lpgbtfpga_clk40,   
+    	probe0 => lpgbtfpga_uplinkUserData_s(31 downto 0), 
+    	probe1 => lpgbtfpga_uplinkUserData_s(63 downto 32), 
+    	probe2 => lpgbtfpga_uplinkUserData_s(95 downto 64), 
+    	probe3 => lpgbtfpga_uplinkUserData_s(127 downto 96), 
+    	probe4 => lpgbtfpga_uplinkUserData_s(159 downto 128), 
+    	probe5 => lpgbtfpga_uplinkUserData_s(191 downto 160),
+    	probe6 => lpgbtfpga_uplinkUserData_s(223 downto 192)
+    );
+    
+
       USER_SMA_GPIO_P <= lpgbtfpga_clk40;
       USER_SMA_GPIO_N <= lpgbtfpga_mgtrxclk_s;
     
